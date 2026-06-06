@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Evolution of Aggression — Hawk & Dove</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14110d;--arena:#1b1712;--arena-edge:#2a241c;
+    --ink:#ece3d0;--muted:#9b8f79;--faint:#5f5747;--line:#332c22;
+    --dove:#6fc7c0;--hawk:#e0623b;--food:#c9d36b;--panel:#191510;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(120% 120% at 80% -10%,#211b13 0%,transparent 55%),
+               radial-gradient(100% 100% at -10% 110%,#1a160f 0%,transparent 60%),var(--bg);
+    color:var(--ink);font-family:"IBM Plex Mono",ui-monospace,monospace;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  .grain{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.05;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+  .wrap{max-width:1300px;margin:0 auto;padding:24px 24px 60px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;
+    border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+  .titleblock h1{font-family:"Fraunces",serif;font-weight:600;font-size:clamp(26px,4vw,44px);
+    line-height:.96;letter-spacing:-.01em;}
+  .titleblock h1 em{font-style:italic;color:var(--hawk)}
+  .titleblock h1 .d{color:var(--dove)}
+  .subtitle{color:var(--muted);font-size:12px;margin-top:8px;letter-spacing:.02em;max-width:52ch}
+  .tag{font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--faint)}
+  .specimen{text-align:right;color:var(--faint);font-size:10px;letter-spacing:.2em;text-transform:uppercase;line-height:1.8}
+  .specimen b{color:var(--muted);font-weight:500}
+  .layout{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .stage{position:relative;border:1px solid var(--arena-edge);border-radius:6px;overflow:hidden;background:var(--arena)}
+  .stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:6px;box-shadow:inset 0 0 80px rgba(0,0,0,.55)}
+  canvas{display:block;width:100%}
+  #arena{aspect-ratio:1000/620}
+  .readout{position:absolute;top:12px;left:14px;display:flex;gap:20px;z-index:5;text-shadow:0 1px 6px rgba(0,0,0,.8);flex-wrap:wrap}
+  .rd .k{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+  .rd .v{font-family:"Fraunces",serif;font-size:22px;font-weight:600;line-height:1}
+  .rd.dove .v{color:var(--dove)}.rd.hawk .v{color:var(--hawk)}.rd.ess .v{color:var(--food)}
+  .rd .sub{font-size:10px;color:var(--faint);margin-left:2px}
+  .legend{position:absolute;bottom:11px;left:14px;display:flex;gap:16px;z-index:5;font-size:10px;color:var(--muted);text-shadow:0 1px 4px #000}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .dot-dove{background:var(--dove)}.dot-hawk{background:var(--hawk)}.dot-food{background:var(--food)}
+  .chartcard,.panel,.rules{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+  .chartcard{margin-bottom:12px}
+  .cap{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--faint);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  #chart{width:100%;aspect-ratio:320/120;display:block}
+  #pctchart{width:100%;aspect-ratio:320/90;display:block;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+  .panel{margin-bottom:12px}
+  .controls-row{display:flex;gap:7px;margin-bottom:14px}
+  button{flex:1;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.05em;
+    background:#241e16;color:var(--ink);border:1px solid var(--line);border-radius:4px;
+    padding:8px 4px;cursor:pointer;transition:.15s;text-transform:uppercase;}
+  button:hover{background:#2e2719;border-color:var(--faint)}
+  button.primary{background:var(--hawk);color:#1a0f08;border-color:var(--hawk);font-weight:600}
+  button.primary:hover{background:#ed7050}
+  button:active{transform:translateY(1px)}
+  .ctrl{margin-bottom:12px}.ctrl:last-child{margin-bottom:0}
+  .ctrl label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:.04em}
+  .ctrl label b{color:var(--ink);font-weight:500}
+  .ctrl .hint{color:var(--faint);font-size:9px;margin-top:3px;line-height:1.4}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;background:var(--line);border-radius:3px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ink);cursor:pointer;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--faint)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);cursor:pointer;border:2px solid var(--bg)}
+  .sectlabel{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--faint);margin:2px 0 12px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+  .ess-banner{background:#1e1a10;border:1px solid #4a3f1a;border-radius:4px;padding:8px 10px;margin-bottom:12px;font-size:10px;color:var(--muted);line-height:1.5}
+  .ess-banner b{color:var(--food);font-size:13px;font-family:"Fraunces",serif}
+  .rules .cap{margin-bottom:10px}
+  .rule{display:flex;align-items:flex-start;gap:8px;font-size:10px;color:var(--muted);line-height:1.4;margin-bottom:8px}
+  .rule:last-child{margin-bottom:0}
+  .rule .ic{flex:none;font-family:"Fraunces",serif;font-size:12px;color:var(--ink);width:28px;text-align:center;
+    border:1px solid var(--line);border-radius:3px;padding:2px 0;background:#221c14}
+  .rule b{color:var(--ink);font-weight:500}
+  .extinct{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:8;
+    background:rgba(15,12,8,.72);backdrop-filter:blur(2px)}
+  .extinct div{font-family:"Fraunces",serif;font-style:italic;font-size:24px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="wrap">
+  <header>
+    <div class="titleblock">
+      <div class="tag">An evolutionary game · field simulation</div>
+      <h1>The Evolution of <em>Aggression</em></h1>
+      <p class="subtitle">Creatures forage for food in two daily trips. When two meet at the same morsel, they play hawk or dove. The population converges to a mathematically predicted equilibrium — watch it emerge in real time.</p>
+    </div>
+    <div class="specimen">Specimen A — <b>Columba</b><br>Specimen B — <b>Accipiter</b><br>Method — <b>replicator dynamics</b></div>
+  </header>
+  <div class="layout">
+    <div>
+      <div class="stage">
+        <canvas id="arena"></canvas>
+        <div class="readout">
+          <div class="rd"><div class="k">Gen</div><div class="v" id="r-gen">0</div></div>
+          <div class="rd"><div class="k">Pop</div><div class="v" id="r-pop">0</div></div>
+          <div class="rd dove"><div class="k">Doves</div><div class="v"><span id="r-dove">0</span><span class="sub" id="r-dovep">0%</span></div></div>
+          <div class="rd hawk"><div class="k">Hawks</div><div class="v"><span id="r-hawk">0</span><span class="sub" id="r-hawkp">0%</span></div></div>
+          <div class="rd ess"><div class="k">ESS p*</div><div class="v" id="r-ess">—</div></div>
+        </div>
+        <div class="legend">
+          <span><i class="dot-dove"></i>Dove</span>
+          <span><i class="dot-hawk"></i>Hawk</span>
+          <span><i class="dot-food"></i>Food ring</span>
+        </div>
+        <div class="extinct" id="extinct"><div>— population collapsed —</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="chartcard">
+        <div class="cap"><span>Population · doves + hawks</span><span id="chart-max"></span></div>
+        <canvas id="chart"></canvas>
+        <div class="cap" style="margin-top:8px;margin-bottom:4px">
+          <span>Hawk % · <span style="color:var(--food)">- - -</span> ESS prediction p* = V/C</span>
+          <span id="ess-label" style="color:var(--food)"></span>
+        </div>
+        <canvas id="pctchart"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row">
+          <button class="primary" id="btn-play">Play</button>
+          <button id="btn-step">Step</button>
+          <button id="btn-reset">Reset</button>
+        </div>
+
+        <!-- ESS banner -->
+        <div class="ess-banner" id="ess-banner">
+          ESS: hawks stabilise at <b id="ess-pct">50%</b> — predicted by p* = V/C
+        </div>
+
+        <div class="sectlabel">Payoff parameters (live)</div>
+        <div class="ctrl">
+          <label>Resource value V <b><span id="v-V">2</span></b></label>
+          <input type="range" id="s-V" min="1" max="6" step="0.5" value="2">
+          <div class="hint">What a morsel of food is worth. Higher V → hawks more attractive.</div>
+        </div>
+        <div class="ctrl">
+          <label>Fight cost C <b><span id="v-C">4</span></b></label>
+          <input type="range" id="s-C" min="0.5" max="10" step="0.5" value="4">
+          <div class="hint">Net energy loss from a hawk-hawk fight. ESS = V/C. If C ≤ V, pure hawk wins.</div>
+        </div>
+        <div class="ctrl">
+          <label>Food per day <b><span id="v-food">100</span></b></label>
+          <input type="range" id="s-food" min="20" max="200" step="10" value="100">
+          <div class="hint">More food → less competition. Doesn't change ESS fraction, just population size.</div>
+        </div>
+        <div class="ctrl">
+          <label>Mutation rate <b><span id="v-mut">2</span>%</b></label>
+          <input type="range" id="s-mut" min="0" max="10" step="1" value="2">
+        </div>
+        <div class="ctrl">
+          <label>Speed <b><span id="v-speed">Normal</span></b></label>
+          <input type="range" id="s-speed" min="0" max="4" step="1" value="2">
+        </div>
+        <div class="sectlabel" style="margin-top:18px">Starting conditions (reset to apply)</div>
+        <div class="ctrl">
+          <label>Starting population <b><span id="v-pop">60</span></b></label>
+          <input type="range" id="s-pop" min="10" max="160" step="10" value="60">
+        </div>
+        <div class="ctrl">
+          <label>Starting hawks <b><span id="v-starth">50</span>%</b></label>
+          <input type="range" id="s-starth" min="0" max="100" step="10" value="50">
+        </div>
+      </div>
+
+      <div class="rules">
+        <div class="cap">Payoffs per food trip · V=2 C=4 defaults</div>
+        <div class="rule"><span class="ic">1</span><span><b>Alone.</b> Gets the whole morsel → +V food. Survives and breeds.</span></div>
+        <div class="rule"><span class="ic">◑◑</span><span><b>Dove + Dove.</b> Share it → +V/2 each. Survive; breed only if other trip was also good.</span></div>
+        <div class="rule"><span class="ic">◆◑</span><span><b>Hawk + Dove.</b> Hawk takes all (+V). Dove retreats unharmed but gets nothing (0) from this trip — may recover on the other trip.</span></div>
+        <div class="rule"><span class="ic">◆◆</span><span><b>Hawk + Hawk.</b> Both receive +(V−C)/2 each. Negative when C&gt;V — the fight costs more than the food is worth. ESS emerges where this cost balances hawk's advantage over doves.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+(function(){
+  // ── world ──────────────────────────────────────────────────────────────────
+  const W=1000, H=620;
+  const arena  = document.getElementById('arena');   const actx = arena.getContext('2d');
+  const chart  = document.getElementById('chart');   const cctx = chart.getContext('2d');
+  const pctc   = document.getElementById('pctchart');const pctx = pctc.getContext('2d');
+
+  function fitCanvas(cv, ctx){
+    const dpr=Math.min(window.devicePixelRatio||1,2), r=cv.getBoundingClientRect();
+    cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    return {w:r.width, h:r.height};
+  }
+  let aS=fitCanvas(arena,actx), cS=fitCanvas(chart,cctx), pS=fitCanvas(pctc,pctx);
+  window.addEventListener('resize',()=>{
+    aS=fitCanvas(arena,actx); cS=fitCanvas(chart,cctx); pS=fitCanvas(pctc,pctx);
+    drawChart(); drawPctChart();
+  });
+
+  const rand =(a,b)=>a+Math.random()*(b-a);
+  const lerp =(a,b,t)=>a+(b-a)*t;
+  const ease = t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  const cssv = n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const COL  = {dove:cssv('--dove'),hawk:cssv('--hawk'),food:cssv('--food'),line:cssv('--line'),faint:cssv('--faint')};
+
+  // Food ring (world-space)
+  const RCX=W/2, RCY=H/2, RRAD=215;
+
+  // ── parameters ─────────────────────────────────────────────────────────────
+  // V = resource value, C = fight cost, ESS = V/C (classic Maynard Smith)
+  const P = { V:2, C:4, food:100, mutation:.02, speed:2, startPop:60, startHawk:.5 };
+  const SPEEDS = [
+    {label:'Cinematic',fr:130},{label:'Slow',fr:75},{label:'Normal',fr:40},
+    {label:'Fast',fr:18},{label:'Turbo',fr:0}
+  ];
+
+  // ── state ──────────────────────────────────────────────────────────────────
+  let creatures=[], foodRing=[], history=[], gen=0, running=false;
+  let phaseFrame=0, dayPlanned=false, deaths=[], births=[];
+
+  function homeSpot(){
+    const m=42, e=Math.floor(Math.random()*4);
+    if(e===0) return{x:rand(m,W-m),y:rand(m,m+60)};
+    if(e===1) return{x:rand(m,W-m),y:rand(H-m-60,H-m)};
+    if(e===2) return{x:rand(m,m+60),y:rand(m,H-m)};
+    return{x:rand(W-m-60,W-m),y:rand(m,H-m)};
+  }
+  function mkCreature(strategy, home){
+    const h=home||homeSpot();
+    return{strategy,hx:h.x,hy:h.y,x:h.x,y:h.y,tx:h.x,ty:h.y,
+           food:0,fight:0,appear:0,fade:1};
+  }
+
+  function reset(){
+    creatures=[]; foodRing=[]; history=[]; gen=0; running=false;
+    phaseFrame=0; dayPlanned=false; deaths=[]; births=[];
+    const nh=Math.round(P.startPop*P.startHawk);
+    for(let i=0;i<P.startPop;i++) creatures.push(mkCreature(i<nh?'hawk':'dove'));
+    shuffle(creatures);
+    record();
+    document.getElementById('extinct').style.display='none';
+    setPlay(false); draw(); drawChart(); drawPctChart(); updateReadout();
+  }
+
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[arr[i],arr[j]]=[arr[j],arr[i]];}
+    return arr;
+  }
+
+  function counts(){ let d=0,h=0; for(const c of creatures) c.strategy==='hawk'?h++:d++; return{d,h,n:d+h}; }
+  function record(){ const c=counts(); history.push({d:c.d,h:c.h}); }
+  function essFraction(){ return P.C<=0?1:Math.min(1, P.V/P.C); }
+  function essPct(){ return Math.round(essFraction()*100); }
+
+  // ── generate food on ring ──────────────────────────────────────────────────
+  function makeFoodRing(F){
+    const ring=[];
+    for(let i=0;i<F;i++){
+      const ang=(i/F)*2*Math.PI+rand(-.3,.3), r=RRAD+rand(-30,30);
+      ring.push({x:RCX+r*Math.cos(ang), y:RCY+r*Math.sin(ang), occ:[], kind:0});
+    }
+    return ring;
+  }
+
+  // ── resolve one food trip: assign creatures → pellets, compute payoffs ─────
+  //    food is ACCUMULATED (+=), creatures may already have food from trip 1
+  function resolveTrip(cList, ring, isAnimated){
+    const F=ring.length;
+    for(const f of ring){ f.occ=[]; f.kind=0; }
+    for(const c of cList){
+      const f=ring[(Math.random()*F)|0];
+      f.occ.push(c);
+      if(isAnimated){ c.tx=f.x+rand(-14,14); c.ty=f.y+rand(-14,14); }
+    }
+    for(const f of ring){
+      const o=f.occ;
+      if(o.length===0) continue;
+      if(o.length===1){ o[0].food+=P.V; f.kind=1; continue; }
+      const a=o[0], b=o[1]; // 3rd+ at same pellet: crowded out (no extra food, handled by food<1 fate)
+      const sa=a.strategy, sb=b.strategy;
+      if(sa==='dove'&&sb==='dove'){
+        a.food+=P.V/2; b.food+=P.V/2; f.kind=2;
+      } else if(sa==='hawk'&&sb==='hawk'){
+        // Classic HH: each gets (V-C)/2. Negative when C>V → fight was costlier than the food.
+        const hh=(P.V-P.C)/2;
+        a.food+=hh; b.food+=hh; f.kind=4;
+        a.fight=1; b.fight=1; // visual only
+      } else {
+        const hawk=sa==='hawk'?a:b, dove=sa==='hawk'?b:a;
+        // Classic HD: hawk takes all. Dove retreats UNHARMED — gets 0 from this trip,
+        // but may find food on the other trip. This is the correct hawk-dove payoff.
+        hawk.food+=P.V; dove.food+=0; f.kind=3;
+      }
+    }
+  }
+
+  // ── plan a full day (2 trips) ──────────────────────────────────────────────
+  function planDay(){
+    deaths=[]; births=[];
+    const F=P.food;
+    for(const c of creatures){ c.food=0; c.fight=0; }
+
+    // Build the visual food ring (used for animation target positions)
+    foodRing=makeFoodRing(F);
+
+    // Trip 1 — animated: creatures walk to this ring and back
+    resolveTrip(creatures, foodRing, /*isAnimated*/true);
+
+    // Trip 2 — silent: fresh random assignments on same ring positions
+    const ring2=makeFoodRing(F);
+    resolveTrip(creatures, ring2, /*isAnimated*/false);
+
+    // Determine fates based on TOTAL food from both trips
+    for(const c of creatures){
+      if(c.food < 1){
+        deaths.push(c);                         // starved or net energy loss from fights
+      } else if(c.food >= 2){
+        let s=c.strategy;
+        if(Math.random()<P.mutation) s=(s==='hawk'?'dove':'hawk');
+        births.push(mkCreature(s,{x:c.hx+rand(-26,26),y:c.hy+rand(-26,26)}));
+      }
+      // food in [1,2): survives but doesn't breed this generation
+    }
+    dayPlanned=true;
+  }
+
+  function commitDay(){
+    const dead=new Set(deaths);
+    creatures=creatures.filter(c=>!dead.has(c));
+    for(const b of births){ b.appear=0; creatures.push(b); }
+    if(creatures.length>900) creatures.length=900;
+    gen++; record();
+    dayPlanned=false; phaseFrame=0;
+    if(creatures.length===0){ running=false; setPlay(false); document.getElementById('extinct').style.display='flex'; }
+  }
+
+  // ── animation ──────────────────────────────────────────────────────────────
+  function stepInstant(){
+    if(!creatures.length) return;
+    planDay(); commitDay(); draw(); drawChart(); drawPctChart(); updateReadout();
+  }
+
+  function tick(){
+    const fr=SPEEDS[P.speed].fr;
+    if(fr===0){
+      if(running) for(let k=0;k<8&&creatures.length;k++){ planDay(); commitDay(); }
+      if(running){ drawChart(); drawPctChart(); updateReadout(); }
+      draw(); requestAnimationFrame(tick); return;
+    }
+    if(running){
+      if(!dayPlanned) planDay();
+      phaseFrame++;
+      animatePositions(phaseFrame/fr);
+      if(phaseFrame>=fr){ commitDay(); drawChart(); drawPctChart(); updateReadout(); }
+    }
+    draw(); requestAnimationFrame(tick);
+  }
+
+  function animatePositions(t){
+    const dead=new Set(deaths);
+    for(const c of creatures){
+      if(t<.45){ const e=ease(t/.45); c.x=lerp(c.hx,c.tx,e); c.y=lerp(c.hy,c.ty,e); }
+      else if(t<.55){ c.x=c.tx; c.y=c.ty; }
+      else { const e=ease((t-.55)/.45);
+        if(dead.has(c)){ c.x=c.tx; c.y=c.ty; c.fade=1-e; }
+        else { c.x=lerp(c.tx,c.hx,e); c.y=lerp(c.ty,c.hy,e); }
+      }
+    }
+  }
+
+  // ── drawing ─────────────────────────────────────────────────────────────────
+  function draw(){
+    const w=aS.w, h=aS.h, sx=w/W, sy=h/H;
+    actx.clearRect(0,0,w,h);
+
+    // subtle grid
+    actx.strokeStyle='rgba(120,108,85,.04)'; actx.lineWidth=1;
+    for(let gx=0;gx<=W;gx+=100){ actx.beginPath(); actx.moveTo(gx*sx,0); actx.lineTo(gx*sx,h); actx.stroke(); }
+    for(let gy=0;gy<=H;gy+=100){ actx.beginPath(); actx.moveTo(0,gy*sy); actx.lineTo(w,gy*sy); actx.stroke(); }
+
+    // food ring guide — always visible
+    const rcx=RCX*sx, rcy=RCY*sy, rr=RRAD*sx;
+    actx.beginPath(); actx.arc(rcx,rcy,rr,0,7);
+    actx.strokeStyle='rgba(201,211,107,.08)'; actx.lineWidth=2; actx.stroke();
+    actx.beginPath(); actx.arc(rcx,rcy,rr-30*sx,0,7);
+    actx.strokeStyle='rgba(201,211,107,.03)'; actx.lineWidth=1; actx.stroke();
+    actx.beginPath(); actx.arc(rcx,rcy,rr+30*sx,0,7);
+    actx.strokeStyle='rgba(201,211,107,.03)'; actx.lineWidth=1; actx.stroke();
+
+    // food pellets
+    const fr=SPEEDS[P.speed].fr;
+    const midDay = dayPlanned && fr>0 && phaseFrame>0 && phaseFrame<fr*0.65;
+    for(const f of foodRing){
+      if(f.occ.length>1 && dayPlanned && fr>0 && phaseFrame>fr*0.40) continue;
+      const fx=f.x*sx, fy=f.y*sy;
+      actx.beginPath(); actx.arc(fx,fy, midDay?3.8:2.2, 0,7);
+      actx.fillStyle=COL.food; actx.globalAlpha=midDay?.9:.25; actx.fill(); actx.globalAlpha=1;
+    }
+
+    // hawk-hawk fight bursts
+    if(dayPlanned&&fr>0){
+      const t=phaseFrame/fr;
+      if(t>.43&&t<.62){
+        const a=1-Math.abs(t-.52)/.1;
+        for(const f of foodRing){
+          if(f.kind===4){
+            const fx=f.x*sx,fy=f.y*sy,rv=6+(t-.43)*55;
+            actx.beginPath(); actx.arc(fx,fy,rv,0,7);
+            actx.strokeStyle=COL.hawk; actx.globalAlpha=Math.max(0,a)*.75; actx.lineWidth=2; actx.stroke();
+            actx.globalAlpha=1;
+          }
+        }
+      }
+    }
+
+    // creatures
+    const n=creatures.length;
+    const rad = n>450?2.4 : n>220?3.2 : n>100?4.2 : 5.4;
+    for(const c of creatures){
+      const cx=c.x*sx, cy=c.y*sy;
+      const isH=c.strategy==='hawk';
+      actx.globalAlpha=c.fade*(c.appear<1?c.appear:1);
+      // glow
+      const g=actx.createRadialGradient(cx,cy,0,cx,cy,rad*3);
+      g.addColorStop(0,isH?'rgba(224,98,59,.48)':'rgba(111,199,192,.42)');
+      g.addColorStop(1,'transparent');
+      actx.fillStyle=g; actx.beginPath(); actx.arc(cx,cy,rad*3,0,7); actx.fill();
+      // body
+      actx.beginPath(); actx.arc(cx,cy,rad,0,7);
+      actx.fillStyle=isH?COL.hawk:COL.dove; actx.fill();
+      actx.globalAlpha=1;
+      if(c.appear<1) c.appear=Math.min(1,c.appear+0.06);
+    }
+  }
+
+  function drawChart(){
+    const w=cS.w, h=cS.h, pad=2;
+    cctx.clearRect(0,0,w,h);
+    if(history.length<2) return;
+    let maxN=1; for(const p of history) maxN=Math.max(maxN,p.d+p.h);
+    document.getElementById('chart-max').textContent='peak '+maxN;
+    const N=history.length;
+    const X=i=>pad+(i/(N-1))*(w-2*pad);
+    const Y=v=>(h-pad)-(v/maxN)*(h-2*pad);
+    // dove area
+    cctx.beginPath(); cctx.moveTo(X(0),h-pad);
+    for(let i=0;i<N;i++) cctx.lineTo(X(i),Y(history[i].d));
+    cctx.lineTo(X(N-1),h-pad); cctx.closePath();
+    cctx.fillStyle='rgba(111,199,192,.2)'; cctx.fill();
+    cctx.beginPath();
+    for(let i=0;i<N;i++){ const x=X(i),y=Y(history[i].d); i?cctx.lineTo(x,y):cctx.moveTo(x,y); }
+    cctx.strokeStyle=COL.dove; cctx.lineWidth=1.5; cctx.stroke();
+    // hawk area (stacked)
+    cctx.beginPath();
+    for(let i=0;i<N;i++){ const x=X(i),y=Y(history[i].d+history[i].h); i?cctx.lineTo(x,y):cctx.moveTo(x,y); }
+    for(let i=N-1;i>=0;i--) cctx.lineTo(X(i),Y(history[i].d));
+    cctx.closePath(); cctx.fillStyle='rgba(224,98,59,.18)'; cctx.fill();
+    cctx.beginPath();
+    for(let i=0;i<N;i++){ const x=X(i),y=Y(history[i].d+history[i].h); i?cctx.lineTo(x,y):cctx.moveTo(x,y); }
+    cctx.strokeStyle=COL.hawk; cctx.lineWidth=1.5; cctx.stroke();
+  }
+
+  function drawPctChart(){
+    const w=pS.w, h=pS.h, pad=2;
+    pctx.clearRect(0,0,w,h);
+    if(history.length<2) return;
+    const N=history.length;
+    const X=i=>pad+(i/(N-1))*(w-2*pad);
+    const Y=pct=>(h-pad)-(pct/100)*(h-2*pad);
+    const ess=essPct();
+
+    // ESS dashed line
+    const essY=Y(ess);
+    pctx.setLineDash([5,4]);
+    pctx.beginPath(); pctx.moveTo(pad,essY); pctx.lineTo(w-pad,essY);
+    pctx.strokeStyle=COL.food; pctx.lineWidth=1.3; pctx.globalAlpha=.8; pctx.stroke();
+    pctx.setLineDash([]); pctx.globalAlpha=1;
+
+    // 50% guide
+    pctx.setLineDash([2,6]);
+    pctx.beginPath(); pctx.moveTo(pad,Y(50)); pctx.lineTo(w-pad,Y(50));
+    pctx.strokeStyle='rgba(150,140,120,.2)'; pctx.lineWidth=1; pctx.stroke();
+    pctx.setLineDash([]);
+
+    // actual hawk% line
+    pctx.beginPath();
+    for(let i=0;i<N;i++){
+      const tot=history[i].d+history[i].h;
+      const pct=tot?history[i].h/tot*100:0;
+      const x=X(i),y=Y(pct);
+      i?pctx.lineTo(x,y):pctx.moveTo(x,y);
+    }
+    pctx.strokeStyle=COL.hawk; pctx.lineWidth=1.8; pctx.stroke();
+
+    // Y labels
+    pctx.font='8px "IBM Plex Mono",monospace'; pctx.fillStyle='rgba(155,143,121,.45)';
+    pctx.fillText('100%',w-30,pad+9);
+    pctx.fillText(' 50%',w-30,Y(50)+4);
+    pctx.fillText('  0%',w-30,h-pad-2);
+  }
+
+  function updateReadout(){
+    const c=counts(), ess=essPct();
+    document.getElementById('r-gen').textContent=gen;
+    document.getElementById('r-pop').textContent=c.n;
+    document.getElementById('r-dove').textContent=c.d;
+    document.getElementById('r-hawk').textContent=c.h;
+    document.getElementById('r-dovep').textContent=c.n?Math.round(c.d/c.n*100)+'%':'0%';
+    document.getElementById('r-hawkp').textContent=c.n?Math.round(c.h/c.n*100)+'%':'0%';
+    document.getElementById('r-ess').textContent=ess+'%';
+    document.getElementById('ess-label').textContent='p* = '+ess+'%';
+    // Rebuild the banner via innerHTML — do NOT touch child elements before this,
+    // as textContent='' would destroy them (causing null errors on next call).
+    const banner=document.getElementById('ess-banner');
+    if(P.C<=P.V){
+      banner.innerHTML='C ≤ V: <b style="color:var(--hawk)">pure hawk ESS</b> — fighting has no real cost.';
+    } else {
+      banner.innerHTML='ESS: hawks stabilise at <b id="ess-pct">'+ess+'%</b> — predicted by p* = V/C = '+P.V+'/'+P.C;
+    }
+  }
+
+  // ── controls ────────────────────────────────────────────────────────────────
+  const playBtn=document.getElementById('btn-play');
+  function setPlay(v){ running=v; playBtn.textContent=v?'Pause':'Play'; playBtn.classList.toggle('primary',!v); }
+  playBtn.onclick=()=>{ if(!creatures.length) reset(); setPlay(!running); };
+  document.getElementById('btn-step').onclick=()=>{ setPlay(false); stepInstant(); };
+  document.getElementById('btn-reset').onclick=reset;
+
+  function bindLive(id,labelId,fmt,apply){
+    const el=document.getElementById(id), out=document.getElementById(labelId);
+    el.oninput=()=>{ const v=+el.value; apply(v); out.textContent=fmt(v); updateReadout(); drawPctChart(); };
+  }
+  bindLive('s-V','v-V',v=>v,v=>P.V=v);
+  bindLive('s-C','v-C',v=>v,v=>P.C=v);
+  bindLive('s-food','v-food',v=>v,v=>P.food=v);
+  bindLive('s-mut','v-mut',v=>v+'%',v=>P.mutation=v/100);
+  bindLive('s-speed','v-speed',v=>SPEEDS[v].label,v=>P.speed=v);
+  bindLive('s-pop','v-pop',v=>v,v=>P.startPop=v);
+  bindLive('s-starth','v-starth',v=>v+'%',v=>P.startHawk=v/100);
+
+  reset();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
